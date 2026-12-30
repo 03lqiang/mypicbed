@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>云图床 · GitHub + jsDelivr 免费公网图床</title>
+<style>
+:root{
+  --bg:#f5f7fc; --surface:#fff; --surface-2:#f8fafc; --border:#e5eaf3;
+  --text:#1e293b; --muted:#64748b; --subtle:#94a3b8;
+  --primary:#4f46e5; --primary-2:#6366f1; --accent:#06b6d4;
+  --success:#059669; --danger:#e11d48; --warn:#d97706; --shadow:0 8px 30px rgba(30,41,59,.06);
+  --radius:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg); color:var(--text); min-height:100vh; line-height:1.5;
+  background-image:radial-gradient(900px 500px at 8% -8%,rgba(99,102,241,.10),transparent 60%),
+                   radial-gradient(700px 420px at 96% 0%,rgba(6,182,212,.09),transparent 55%);
+}
+a{color:var(--primary);text-decoration:none}
+button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}
+code{background:#f1f5f9;padding:1px 5px;border-radius:5px;font-size:.92em;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 0 26px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:13px}
+.logo{width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,var(--primary),var(--accent));
+  display:grid;place-items:center;color:#fff;box-shadow:0 6px 18px rgba(79,70,229,.28)}
+.logo svg{width:24px;height:24px}
+.brand h1{font-size:20px;font-weight:750;letter-spacing:-.3px}
+.brand p{font-size:12.5px;color:var(--muted)}
+.nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:6px 11px;border-radius:999px;
+  background:#eef2ff;color:var(--primary);font-weight:600}
+.pill .dot{width:7px;height:7px;border-radius:50%;background:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.18)}
+.pill.off .dot{background:#cbd5e1;box-shadow:none}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:10px;font-size:13px;font-weight:600;
+  border:1px solid var(--border);background:var(--surface);color:var(--text);transition:.18s}
+.btn:hover{border-color:#cbd5e1;box-shadow:0 3px 12px rgba(30,41,59,.06);transform:translateY(-1px)}
+.btn.primary{background:linear-gradient(135deg,var(--primary),var(--primary-2));color:#fff;border-color:transparent;
+  box-shadow:0 6px 16px rgba(79,70,229,.24)}
+.btn.primary:hover{box-shadow:0 8px 22px rgba(79,70,229,.32)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.ghost:hover{background:#eef2f7;color:var(--text);box-shadow:none}
+.btn.sm{padding:6px 10px;font-size:12px;border-radius:8px}
+.btn svg{width:15px;height:15px;flex:none}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+
+/* Setup banner */
+.setup{padding:20px 24px;margin-bottom:18px;border-left:4px solid var(--primary)}
+.setup h3{font-size:15px;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.setup p{font-size:13px;color:var(--muted);margin-bottom:12px}
+.setup ol{font-size:13px;color:var(--muted);padding-left:20px;margin-bottom:14px}
+.setup ol li{margin-bottom:5px}
+.setup .row{display:flex;gap:8px;flex-wrap:wrap}
+
+/* Upload zone */
+.upload-card{padding:26px}
+.dropzone{border:2px dashed #cbd5e1;border-radius:14px;background:var(--surface-2);
+  padding:40px 20px;text-align:center;transition:.2s;cursor:pointer;position:relative}
+.dropzone:hover,.dropzone.drag{border-color:var(--primary);background:#eef2ff}
+.upload-icon{width:60px;height:60px;margin:0 auto 14px;border-radius:16px;background:#eef2ff;color:var(--primary);
+  display:grid;place-items:center}
+.upload-icon svg{width:30px;height:30px}
+.dropzone h2{font-size:17px;font-weight:700;margin-bottom:5px}
+.dropzone p{font-size:13px;color:var(--muted)}
+.dropzone .hint{margin-top:12px;font-size:12px;color:var(--subtle);display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.dropzone .hint kbd{background:#fff;border:1px solid var(--border);border-radius:5px;padding:1px 6px;font-size:11px;font-family:inherit;color:var(--muted)}
+.upload-bar{display:flex;align-items:center;justify-content:space-between;margin-top:16px;gap:12px;flex-wrap:wrap}
+.upload-bar .meta{font-size:12.5px;color:var(--muted)}
+.upload-bar .actions{display:flex;gap:8px}
+.queue{margin-top:14px;display:grid;gap:8px}
+.qitem{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);font-size:13px}
+.qitem .spin{width:15px;height:15px;border:2px solid #cbd5e1;border-top-color:var(--primary);border-radius:50%;animation:spin .7s linear infinite;flex:none}
+.qitem.done .spin{display:none}
+.qitem.done .ok{display:inline-flex}
+.qitem .ok{display:none;color:var(--success);font-weight:700}
+@keyframes spin{to{transform:rotate(360deg)}}
+.result{margin-top:16px;padding:14px 16px;border-radius:12px;background:#ecfdf5;border:1px solid #a7f3d0;display:none}
+.result.show{display:block}
+.result .top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.result .top b{color:var(--success);font-size:13.5px}
+.link-box{margin-top:10px;display:flex;gap:8px;align-items:center}
+.link-box input{flex:1;min-width:0;padding:8px 10px;border:1px solid #bbf7d0;border-radius:8px;font-size:12px;background:#fff;color:var(--text);outline:none;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin:28px 0 14px;gap:12px;flex-wrap:wrap}
+.sec-head h3{font-size:15.5px;font-weight:700;display:flex;align-items:center;gap:8px}
+.sec-head h3 .count{font-size:11.5px;color:var(--muted);background:#eef2f7;border-radius:999px;padding:2px 8px;font-weight:600}
+.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.search{position:relative}
+.search input{padding:8px 12px 8px 32px;border:1px solid var(--border);border-radius:10px;font-size:13px;width:190px;background:var(--surface);outline:none;transition:.18s}
+.search input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(79,70,229,.12)}
+.search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:var(--subtle)}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.tile{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;box-shadow:0 3px 14px rgba(30,41,59,.04);transition:.18s}
+.tile:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(30,41,59,.09)}
+.thumb{height:150px;background:repeating-conic-gradient(#f1f5f9 0% 25%,#f8fafc 0% 50%) 50%/18px 18px;
+  display:grid;place-items:center;overflow:hidden;position:relative}
+.thumb img{width:100%;height:100%;object-fit:contain;display:block}
+.thumb .badge{position:absolute;top:8px;right:8px;background:rgba(15,23,42,.68);color:#fff;font-size:10.5px;padding:2px 7px;border-radius:6px;backdrop-filter:blur(4px)}
+.tile-body{padding:11px 12px 12px}
+.fname{font-size:12.8px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fmeta{font-size:11.5px;color:var(--subtle);margin-top:2px;display:flex;justify-content:space-between}
+.copy-row{display:flex;gap:5px;margin-top:10px;flex-wrap:wrap}
+.chip{font-size:11px;font-weight:600;padding:4px 8px;border-radius:7px;background:#f1f5f9;color:var(--muted);transition:.15s;border:1px solid transparent}
+.chip:hover{background:#eef2ff;color:var(--primary);border-color:#c7d2fe}
+.chip.del:hover{background:#fff1f2;color:var(--danger);border-color:#fecdd3}
+.empty{text-align:center;padding:46px 20px;color:var(--muted);font-size:13.5px}
+.empty svg{width:42px;height:42px;color:#cbd5e1;margin-bottom:10px}
+.mask{position:fixed;inset:0;background:rgba(15,23,42,.42);backdrop-filter:blur(3px);display:none;place-items:center;z-index:50;padding:20px}
+.mask.show{display:grid}
+.modal{background:var(--surface);border-radius:18px;max-width:560px;width:100%;max-height:86vh;overflow:auto;box-shadow:0 24px 60px rgba(15,23,42,.24)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--border)}
+.modal-head h3{font-size:16px;font-weight:700}
+.modal-body{padding:20px 22px 24px;font-size:13.5px;color:var(--muted)}
+.field{margin-bottom:15px}
+.field label{display:block;font-size:12.5px;font-weight:650;color:var(--text);margin-bottom:6px}
+.field input,.field select{width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:9px;font-size:13px;outline:none;background:var(--surface-2)}
+.field input:focus,.field select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(79,70,229,.12)}
+.field .desc{font-size:11.5px;color:var(--subtle);margin-top:5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tip{background:#fffbeb;border:1px solid #fde68a;color:#92400e;padding:10px 12px;border-radius:9px;font-size:12px;margin-bottom:16px}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:#0f172a;color:#fff;
+  padding:10px 18px;border-radius:10px;font-size:13px;font-weight:500;opacity:0;pointer-events:none;transition:.25s;z-index:99;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+footer{text-align:center;font-size:12px;color:var(--subtle);padding:26px 0 10px}
+@media(max-width:600px){.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg></div>
+      <div><h1>云图床</h1><p>GitHub 仓库 + jsDelivr · 免费公网图片托管</p></div>
+    </div>
+    <div class="nav">
+      <span class="pill off" id="statusPill"><span class="dot"></span><span id="statusLabel">未配置</span></span>
+      <button class="btn" id="btnPublish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"></path><path d="M8 8l4-4 4 4"></path><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path></svg>发布管理页</button>
+      <button class="btn" id="btnSettings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09A1.65 1.65 0 0 0 15 4.6a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.26.6.8 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>配置</button>
+    </div>
+  </header>
+
+  <!-- 首次配置引导 -->
+  <section class="card setup" id="setupBanner" style="display:none">
+    <h3>只需配置一次，即可开始上传</h3>
+    <p>图片存放在你自己的 GitHub 公开仓库，直链由 jsDelivr CDN 加速，完全免费、不依赖 Cloudflare、长期有效。</p>
+    <ol>
+      <li>登录 GitHub，<a href="https://github.com/settings/tokens/new?scopes=public_repo&amp;description=imagebed" target="_blank" rel="noopener">点这里一键创建令牌</a>（已预勾 <code>public_repo</code> 权限），拉到底部点 <b>Generate token</b>，复制那串 <code>ghp_...</code></li>
+      <li>点右上角 <b>「配置」</b>，填入 GitHub 用户名、仓库名、令牌，保存</li>
+      <li>仓库如果还没建，保存时可勾选「自动创建仓库」，或自己在 GitHub 新建一个公开仓库</li>
+    </ol>
+    <div class="row">
+      <button class="btn primary" id="btnSetupGo">立即配置</button>
+      <a class="btn" href="https://github.com/settings/tokens/new?scopes=public_repo&amp;description=imagebed" target="_blank" rel="noopener">打开 GitHub 创建令牌</a>
+    </div>
+    <div style="margin-top:12px;padding:10px 12px;border-radius:9px;background:#eff6ff;border:1px solid #bfdbfe;font-size:12px;color:#1e40af">
+      <b>如果测试连接失败：</b>请用你电脑上的 Chrome / Edge 打开这个文件（找到 <code>imagebed\github-bed.html</code> 双击），而不要在 WorkBuddy 右侧预览面板里测试——预览面板的网络可能无法访问 GitHub。
+    </div>
+  </section>
+
+  <section class="card upload-card">
+    <div class="dropzone" id="dropzone">
+      <div class="upload-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg></div>
+      <h2>拖拽图片到这里，或点击选择文件</h2>
+      <p>也支持直接 <kbd>Ctrl</kbd> + <kbd>V</kbd> 粘贴截图，一次可上传多张</p>
+      <div class="hint"><span>支持 PNG / JPG / GIF / WebP / SVG / BMP / AVIF</span><span>单张最大 10 MB</span></div>
+      <input type="file" id="fileInput" accept="image/*" multiple="" hidden="">
+    </div>
+    <div class="upload-bar">
+      <span class="meta" id="uploadMeta">上传后自动得到 jsDelivr 公网直链，可一键复制 Markdown / HTML / BBCode</span>
+      <div class="actions">
+        <button class="btn sm" id="btnPaste">粘贴剪贴板图片</button>
+        <button class="btn sm primary" id="btnChoose">选择图片</button>
+      </div>
+    </div>
+    <div class="queue" id="queue"></div>
+    <div class="result" id="result">
+      <div class="top"><b>✓ 上传成功，公网直链已生成</b><button class="btn sm" id="btnCopyAllMd">复制全部 Markdown</button></div>
+      <div class="link-box"><input id="lastUrl" readonly=""><button class="btn sm primary" id="btnCopyLast">复制直链</button></div>
+    </div>
+  </section>
+
+  <div class="sec-head">
+    <h3>图库 <span class="count" id="galleryCount">0</span></h3>
+    <div class="tools">
+      <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg><input id="searchInput" placeholder="搜索文件名..."></div>
+      <select id="cdnSelect" style="padding:8px 10px;border:1px solid var(--border);border-radius:10px;font-size:12.5px;background:var(--surface);outline:none">
+        <option value="cdn.jsdelivr.net">CDN: cdn.jsdelivr.net</option>
+        <option value="fastly.jsdelivr.net">CDN: fastly.jsdelivr.net</option>
+        <option value="raw.githubusercontent.com">备用: GitHub Raw</option>
+        <option value="ghproxy.net/https://raw.githubusercontent.com">备用: GHProxy</option>
+      </select>
+      <button class="btn sm" id="btnRefresh">刷新</button>
+    </div>
+  </div>
+  <div class="gallery" id="gallery"></div>
+
+  <footer>云图床 · GitHub 仓库 + jsDelivr CDN · 免费、自主、不依赖 Cloudflare</footer>
+</div>
+
+<!-- 配置弹窗 -->
+<div class="mask" id="maskSettings">
+  <div class="modal">
+    <div class="modal-head"><h3>图床配置</h3><button class="btn ghost sm" data-close="">✕</button></div>
+    <div class="modal-body">
+      <div class="tip">令牌只保存在你当前浏览器的本地存储里，不会上传到任何第三方服务器。创建令牌时用 <a href="https://github.com/settings/tokens/new?scopes=public_repo&amp;description=imagebed" target="_blank" rel="noopener">这个直达链接</a>（已预选 public_repo 权限）。</div>
+      <div class="grid2">
+        <div class="field"><label>GitHub 用户名</label><input id="cfgOwner" placeholder="例如 octocat"><div class="desc">仓库地址里 github.com/用户名/仓库名 的那部分</div></div>
+        <div class="field"><label>仓库名（公开）</label><input id="cfgRepo" placeholder="例如 imagebed"><div class="desc">用来存图片的公开仓库</div></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>分支</label><input id="cfgBranch" placeholder="main" value="main"></div>
+        <div class="field"><label>图片目录（可留空）</label><input id="cfgDir" placeholder="例如 imgs 或留空"><div class="desc">留空则存在仓库根目录</div></div>
+      </div>
+      <div class="field"><label>Personal Access Token</label><input id="cfgToken" type="password" placeholder="ghp_..."><div class="desc">需 public_repo 权限；只在本地保存</div></div>
+      <div class="field"><label style="display:flex;align-items:center;gap:8px;font-weight:500;cursor:pointer"><input type="checkbox" id="cfgAutoCreate" style="width:auto" checked=""> 保存时若仓库不存在则自动创建（公开仓库）</label></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn primary" id="btnSaveCfg">保存并测试连接</button>
+        <button class="btn" id="btnTestCfg">仅测试连接</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 发布管理页弹窗 -->
+<div class="mask" id="maskPublish">
+  <div class="modal">
+    <div class="modal-head"><h3>发布管理页到 GitHub Pages</h3><button class="btn ghost sm" data-close="">✕</button></div>
+    <div class="modal-body">
+      <p style="margin-bottom:12px">把当前这个管理页上传到你的公开仓库并开启 GitHub Pages，就能得到一个在线地址，<b>换电脑 / 换浏览器也能打开管理页</b>。图片仍走 jsDelivr CDN，全程不依赖 Cloudflare。</p>
+      <div class="field"><label>将发布到</label><input id="pubPreview" readonly=""><div class="desc">基于当前配置生成，可在右上角「配置」里改用户名 / 仓库名</div></div>
+      <div class="tip" style="background:#eff6ff;border-color:#bfdbfe;color:#1e40af">你的令牌<b>不会</b>写进上传的页面里，只保存在本机浏览器。换设备打开在线地址后，点右上角「配置」重新填一次用户名、仓库名和令牌即可（图库里的图片照常显示）。</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn primary" id="btnPublishGo" disabled="">发布中…</button>
+        <span id="pubHint" style="font-size:12px;color:var(--subtle);align-self:center">首次开启 Pages 约需 1 分钟生效</span>
+      </div>
+      <div class="result" id="pubResult" style="margin-top:16px">
+        <div class="top"><b>✓ 发布成功，在线管理页已生成</b></div>
+        <div class="link-box"><input id="pubUrl" readonly=""><button class="btn sm primary" id="btnCopyPubUrl">复制地址</button></div>
+        <p style="margin-top:10px;font-size:12px;color:#065f46">若刚开启 Pages，等约 1 分钟后再打开即可；之后本地页面有改动，再点「发布管理页」会同步更新线上版本。</p>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+(function(){
+  const $ = s => document.querySelector(s);
+  const KEY = 'ghbed_cfg';
+  const EXT = {'image/png':'png','image/jpeg':'jpg','image/gif':'gif','image/webp':'webp','image/svg+xml':'svg','image/bmp':'bmp','image/avif':'avif','image/x-icon':'ico','image/tiff':'tiff'};
+  const MAX = 10*1024*1024;
+  let cfg = loadCfg();
+  let files = [], lastUrls = [];
+
+  function loadCfg(){
+    try{ return Object.assign({owner:'',repo:'',branch:'main',dir:'',token:'',cdn:'cdn.jsdelivr.net'}, JSON.parse(localStorage.getItem(KEY)||'{}')); }
+    catch(e){ return {owner:'',repo:'',branch:'main',dir:'',token:'',cdn:'cdn.jsdelivr.net'}; }
+  }
+  function saveCfg(){ localStorage.setItem(KEY, JSON.stringify(cfg)); }
+  function ready(){ return !!(cfg.owner && cfg.repo && cfg.token); }
+  function gh(path, opt={}){
+    opt.headers = Object.assign({'Accept':'application/vnd.github+json','Authorization':'Bearer '+cfg.token,'X-GitHub-Api-Version':'2022-11-28'}, opt.headers||{});
+    return fetch('https://api.github.com'+path, opt);
+  }
+  function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2600); }
+  async function copy(text){
+    try{ await navigator.clipboard.writeText(text); }
+    catch(e){ const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+    toast('已复制到剪贴板');
+  }
+  function fmtSize(n){ if(n<1024)return n+' B'; if(n<1048576)return (n/1024).toFixed(1)+' KB'; return (n/1048576).toFixed(2)+' MB'; }
+  function esc(s){ return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function cdnUrl(path){
+    const c = cfg.cdn || 'cdn.jsdelivr.net';
+    if(c.indexOf('raw.githubusercontent.com')!==-1) return 'https://'+c.replace('https://','')+'/'+cfg.owner+'/'+cfg.repo+'/'+cfg.branch+'/'+path;
+    return 'https://'+c+'/gh/'+cfg.owner+'/'+cfg.repo+'@'+cfg.branch+'/'+path;
+  }
+  function links(f){ const u=cdnUrl(f.path); return {url:u, md:`![${f.filename}](${u})`, html:`<img src="${u}" alt="${f.filename}">`, bb:`[img]${u}[/img]`}; }
+  function updateStatus(){
+    const p=$('#statusPill');
+    if(ready()){ p.classList.remove('off'); $('#statusLabel').textContent = cfg.owner+'/'+cfg.repo; $('#setupBanner').style.display='none'; }
+    else { p.classList.add('off'); $('#statusLabel').textContent='未配置'; $('#setupBanner').style.display='block'; }
+  }
+  function rand(){ const a=new Uint8Array(6); crypto.getRandomValues(a); return Array.from(a,x=>x.toString(36).padStart(2,'0')).join(''); }
+  function datePrefix(){ const d=new Date(); return d.getUTCFullYear()+String(d.getUTCMonth()+1).padStart(2,'0')+String(d.getUTCDate()).padStart(2,'0'); }
+  function toB64(buf){ const b=new Uint8Array(buf); let s=''; for(let i=0;i<b.length;i+=0x8000) s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000)); return btoa(s); }
+
+  async function ensureRepo(){
+    const r = await gh('/repos/'+cfg.owner+'/'+cfg.repo);
+    if(r.status===200) return true;
+    if(r.status===404){
+      const c = await gh('/user/repos',{method:'POST',body:JSON.stringify({name:cfg.repo,private:false,auto_init:true,description:'免费图床图片仓库'})});
+      if(c.ok){ toast('已自动创建公开仓库 '+cfg.repo); return true; }
+      const j = await c.json().catch(()=>({}));
+      throw new Error('自动创建仓库失败：'+(j.message||c.status));
+    }
+    const j = await r.json().catch(()=>({}));
+    throw new Error('访问仓库失败：'+(j.message||r.status));
+  }
+
+  async function loadGallery(){
+    if(!ready()){ files=[]; renderGallery(); return; }
+    const dir = cfg.dir.replace(/^\/+|\/+$/g,'');
+    const p = dir ? '/contents/'+dir : '/contents';
+    const r = await gh('/repos/'+cfg.owner+'/'+cfg.repo+p+'?ref='+encodeURIComponent(cfg.branch||'main'));
+    if(!r.ok){
+      if(r.status===404){ files=[]; renderGallery(); return; }
+      const j=await r.json().catch(()=>({}));
+      toast('读取图库失败：'+(j.message||r.status)); files=[]; renderGallery(); return;
+    }
+    const arr = await r.json();
+    files = (Array.isArray(arr)?arr:[]).filter(x=>x.type==='file' && (x.name.match(/\.(png|jpe?g|gif|webp|svg|bmp|avif|ico|tiff)$/i)||Object.keys(EXT).includes(x.type)))
+      .map(x=>({path:x.path, key:x.path, filename:x.name, size:x.size, sha:x.sha}));
+    renderGallery();
+  }
+  function renderGallery(){
+    const kw=($('#searchInput').value||'').trim().toLowerCase();
+    const list=files.filter(f=>!kw||f.filename.toLowerCase().includes(kw));
+    $('#galleryCount').textContent=files.length;
+    const g=$('#gallery');
+    if(!ready()){
+      g.innerHTML=`<div class="empty" style="grid-column:1/-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg><div>先点右上角「配置」填入 GitHub 信息即可开始</div></div>`; return;
+    }
+    if(!list.length){ g.innerHTML=`<div class="empty" style="grid-column:1/-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg><div>${kw?'没有匹配的文件':'还没有图片，上传第一张吧'}</div></div>`; return; }
+    g.innerHTML=list.map(f=>{
+      const L=links(f), ext=(f.filename.split('.').pop()||'').toUpperCase();
+      return `<div class="tile">
+        <div class="thumb"><img src="${L.url}" alt="${esc(f.filename)}" loading="lazy" onerror="this.style.opacity='.25'"><span class="badge">${esc(ext)}</span></div>
+        <div class="tile-body">
+          <div class="fname" title="${esc(f.filename)}">${esc(f.filename)}</div>
+          <div class="fmeta"><span>${fmtSize(f.size||0)}</span><span>${esc(f.path)}</span></div>
+          <div class="copy-row">
+            <button class="chip" data-copy="url" data-path="${esc(f.path)}">直链</button>
+            <button class="chip" data-copy="md" data-path="${esc(f.path)}">Markdown</button>
+            <button class="chip" data-copy="html" data-path="${esc(f.path)}">HTML</button>
+            <button class="chip" data-copy="bb" data-path="${esc(f.path)}">BBCode</button>
+            <button class="chip del" data-del="${esc(f.path)}" style="margin-left:auto">删除</button>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  async function upload(fileList){
+    const arr=Array.from(fileList||[]).filter(f=>f.type.startsWith('image/'));
+    if(!arr.length){ toast('请选择图片文件'); return; }
+    if(!ready()){ toast('请先点右上角「配置」填入 GitHub 信息'); modal('maskSettings',true); return; }
+    const q=$('#queue');
+    const items=arr.map(f=>{ const el=document.createElement('div'); el.className='qitem';
+      el.innerHTML=`<span class="spin"></span><span class="ok">✓</span><span>${esc(f.name)}</span><span style="margin-left:auto;color:var(--subtle)">${fmtSize(f.size)}</span>`;
+      q.appendChild(el); return el; });
+    let okFiles=[], firstErr='';
+    for(let i=0;i<arr.length;i++){
+      const f=arr[i], ext=EXT[f.type];
+      if(!ext){ items[i].innerHTML=`<span style="color:var(--danger)">✕ ${esc(f.name)}：不支持的格式</span>`; continue; }
+      if(f.size>MAX){ items[i].innerHTML=`<span style="color:var(--danger)">✕ ${esc(f.name)}：超过 10 MB</span>`; continue; }
+      try{
+        const dir=cfg.dir.replace(/^\/+|\/+$/g,'');
+        const name=datePrefix()+'-'+rand()+'.'+ext;
+        const path=dir?dir+'/'+name:name;
+        const content=toB64(await f.arrayBuffer());
+        const r=await gh('/repos/'+cfg.owner+'/'+cfg.repo+'/contents/'+path,{
+          method:'PUT', body:JSON.stringify({message:'upload '+name, content, branch:cfg.branch||'main'})
+        });
+        if(!r.ok){ const j=await r.json().catch(()=>({})); throw new Error(j.message||('HTTP '+r.status)); }
+        const j=await r.json();
+        okFiles.push({path, filename:f.name, size:f.size, sha:j.content&&j.content.sha});
+        items[i].classList.add('done');
+      }catch(e){ firstErr=e.message; items[i].innerHTML=`<span style="color:var(--danger)">✕ ${esc(f.name)}：${esc(e.message)}</span>`; }
+    }
+    if(okFiles.length){
+      lastUrls=okFiles.map(links);
+      $('#lastUrl').value=lastUrls[0].url;
+      $('#result').classList.add('show');
+      toast('成功上传 '+okFiles.length+' 张图片');
+      setTimeout(()=>{ q.querySelectorAll('.qitem.done').forEach(x=>x.remove()); },3500);
+      loadGallery();
+      // 提示 jsDelivr 首次缓存刷新
+      if(firstErr) toast('部分上传失败：'+firstErr);
+    } else if(firstErr){ toast('上传失败：'+firstErr); }
+  }
+
+  // 事件
+  const dz=$('#dropzone'), fi=$('#fileInput');
+  dz.addEventListener('click',()=>fi.click());
+  $('#btnChoose').addEventListener('click',()=>fi.click());
+  fi.addEventListener('change',()=>{ upload(fi.files); fi.value=''; });
+  ['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('drag');}));
+  ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('drag');}));
+  dz.addEventListener('drop',e=>upload(e.dataTransfer.files));
+  document.addEventListener('paste',e=>{
+    const items=[...(e.clipboardData||{}).items||[]].filter(i=>i.type.startsWith('image/'));
+    if(items.length){ upload(items.map(i=>i.getAsFile())); e.preventDefault(); }
+  });
+  $('#btnPaste').addEventListener('click',async()=>{
+    try{ const items=await navigator.clipboard.read(); const fs=[];
+      for(const it of items){ if(it.types.includes('image/png')) fs.push(await it.getType('image/png')); }
+      if(fs.length){ fs.forEach((f,i)=>{Object.defineProperty(f,'name',{value:'clipboard-'+(i+1)+'.png'});}); upload(fs); }
+      else toast('剪贴板中没有图片');
+    }catch(e){ toast('请直接按 Ctrl + V 粘贴截图'); }
+  });
+  $('#btnCopyLast').addEventListener('click',()=>copy($('#lastUrl').value));
+  $('#btnCopyAllMd').addEventListener('click',()=>copy(lastUrls.map(l=>l.md).join('\n')));
+  $('#btnRefresh').addEventListener('click',loadGallery);
+  $('#searchInput').addEventListener('input',renderGallery);
+  $('#cdnSelect').addEventListener('change',()=>{ cfg.cdn=$('#cdnSelect').value; saveCfg(); renderGallery(); });
+  $('#gallery').addEventListener('click',async e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    const f=files.find(x=>x.path===b.dataset.key||x.path===b.dataset.path||x.path===b.dataset.del);
+    if(b.dataset.copy && f){ copy(links(f)[b.dataset.copy]); }
+    else if(b.dataset.del){
+      if(!confirm('确定从 GitHub 仓库删除「'+f.filename+'」？')) return;
+      try{
+        let sha=f.sha;
+        if(!sha){ const r=await gh('/repos/'+cfg.owner+'/'+cfg.repo+'/contents/'+f.path+'?ref='+encodeURIComponent(cfg.branch||'main')); const j=await r.json(); sha=j.sha; }
+        const r=await gh('/repos/'+cfg.owner+'/'+cfg.repo+'/contents/'+f.path,{method:'DELETE',body:JSON.stringify({message:'delete '+f.filename,sha,branch:cfg.branch||'main'})});
+        if(!r.ok) throw new Error('HTTP '+r.status);
+        toast('已删除'); loadGallery();
+      }catch(err){ toast('删除失败：'+err.message); }
+    }
+  });
+
+  function modal(id,show){ $('#'+id).classList.toggle('show',show); }
+  function openSettings(){
+    $('#cfgOwner').value=cfg.owner; $('#cfgRepo').value=cfg.repo; $('#cfgBranch').value=cfg.branch||'main';
+    $('#cfgDir').value=cfg.dir||''; $('#cfgToken').value=cfg.token;
+    modal('maskSettings',true);
+  }
+  function readSettings(){
+    return {owner:$('#cfgOwner').value.trim(), repo:$('#cfgRepo').value.trim(), branch:$('#cfgBranch').value.trim()||'main',
+      dir:$('#cfgDir').value.trim().replace(/^\/+|\/+$/g,''), token:$('#cfgToken').value.trim()};
+  }
+  document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('.mask').classList.remove('show')));
+  document.querySelectorAll('.mask').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('show');}));
+  $('#btnSettings').addEventListener('click',openSettings);
+  $('#btnSetupGo').addEventListener('click',openSettings);
+  function friendlyErr(e){
+    const m = String(e && e.message || e || '');
+    if(/Failed to fetch|NetworkError|Load failed|network/i.test(m))
+      return '连不上 GitHub（网络受限）。请改用 Chrome/Edge 双击打开本文件，不要在 WorkBuddy 预览面板里测试';
+    if(/Bad credentials/i.test(m)) return '令牌无效或复制不完整，请重新生成 ghp_ 令牌并完整复制';
+    if(/Not Found/i.test(m)) return '用户名或仓库名不存在，请核对拼写（GitHub 用户名区分大小写）';
+    if(/Forbidden|Resource not accessible|must have push access/i.test(m))
+      return '令牌权限不足，请重新生成时勾选 public_repo 权限';
+    if(/rate limit/i.test(m)) return '请求过于频繁，请稍后再试';
+    return m || '未知错误';
+  }
+  async function testAndSave(createRepo){
+    const s=readSettings();
+    if(!s.owner||!s.repo||!s.token){ toast('用户名、仓库名、令牌都要填'); return false; }
+    const old=cfg; cfg=Object.assign({},cfg,s);
+    try{
+      // 先验证 token 本身
+      const u=await gh('/user');
+      if(!u.ok){ const j=await u.json().catch(()=>({})); throw new Error(j.message||('令牌校验 HTTP '+u.status)); }
+      const me=await u.json();
+      if(me.login.toLowerCase()!==cfg.owner.toLowerCase())
+        throw new Error('令牌属于账号「'+me.login+'」，与填写的用户名「'+cfg.owner+'」不一致');
+      if(createRepo && $('#cfgAutoCreate').checked) await ensureRepo();
+      const r=await gh('/repos/'+cfg.owner+'/'+cfg.repo);
+      if(!r.ok){ const j=await r.json().catch(()=>({})); throw new Error(j.message||('HTTP '+r.status)); }
+      const j=await r.json();
+      if(j.private) toast('提醒：该仓库是私有的，jsDelivr 无法加速，请改为公开仓库');
+      saveCfg(); updateStatus(); modal('maskSettings',false);
+      toast('连接成功！当前账号 '+me.login+'，可以开始上传了');
+      loadGallery();
+      return true;
+    }catch(e){ cfg=old; toast('连接失败：'+friendlyErr(e)); return false; }
+  }
+  $('#btnSaveCfg').addEventListener('click',()=>testAndSave(true));
+  $('#btnTestCfg').addEventListener('click',()=>testAndSave(false));
+
+  // ---- 发布管理页到 GitHub Pages ----
+  function cleanHtml(){
+    const d=document.documentElement.cloneNode(true);
+    const q=s=>d.querySelector(s);
+    if(q('#queue')) q('#queue').innerHTML='';
+    if(q('#gallery')) q('#gallery').innerHTML='';
+    if(q('#galleryCount')) q('#galleryCount').textContent='0';
+    if(q('#result')) q('#result').classList.remove('show');
+    if(q('#pubResult')) q('#pubResult').classList.remove('show');
+    if(q('#statusPill')) q('#statusPill').classList.add('off');
+    if(q('#statusLabel')) q('#statusLabel').textContent='未配置';
+    if(q('#setupBanner')) q('#setupBanner').setAttribute('style','display:none');
+    if(q('#toast')){ q('#toast').textContent=''; q('#toast').classList.remove('show'); }
+    if(q('#dropzone')) q('#dropzone').classList.remove('drag');
+    d.querySelectorAll('.mask').forEach(m=>m.classList.remove('show'));
+    d.querySelectorAll('input').forEach(i=>i.removeAttribute('value'));
+    const br=q('#cfgBranch'); if(br) br.setAttribute('value','main');
+    const cdn=q('#cdnSelect'); if(cdn) cdn.selectedIndex=0;
+    return '<!DOCTYPE html>\n'+d.outerHTML;
+  }
+  function openPublish(){
+    if(!ready()){ toast('请先点右上角「配置」填好 GitHub 信息'); modal('maskSettings',true); return; }
+    $('#pubPreview').value='https://'+cfg.owner+'.github.io/'+cfg.repo+'/';
+    $('#pubResult').classList.remove('show');
+    modal('maskPublish',true);
+  }
+  $('#btnPublish').addEventListener('click',openPublish);
+  $('#btnCopyPubUrl').addEventListener('click',()=>copy($('#pubUrl').value));
+  $('#btnPublishGo').addEventListener('click',async()=>{
+    const btn=$('#btnPublishGo'), old=btn.textContent;
+    btn.disabled=true; btn.textContent='发布中…';
+    try{
+      const html=cleanHtml();
+      const content=toB64(new TextEncoder().encode(html).buffer);
+      const branch=cfg.branch||'main', base='/repos/'+cfg.owner+'/'+cfg.repo;
+      let sha=null;
+      const g=await gh(base+'/contents/index.html?ref='+encodeURIComponent(branch));
+      if(g.ok){ const gj=await g.json(); sha=gj.sha; }
+      const body={message:'publish imagebed web UI',content,branch};
+      if(sha) body.sha=sha;
+      const put=await gh(base+'/contents/index.html',{method:'PUT',body:JSON.stringify(body)});
+      if(!put.ok){ const j=await put.json().catch(()=>({})); throw new Error(j.message||('上传页面 HTTP '+put.status)); }
+      let siteUrl='https://'+cfg.owner+'.github.io/'+cfg.repo+'/';
+      const pg0=await gh(base+'/pages');
+      if(!pg0.ok){
+        const pg=await gh(base+'/pages',{method:'POST',body:JSON.stringify({source:{branch,path:'/'}})});
+        if(!pg.ok && pg.status!==409 && pg.status!==422){
+          const j=await pg.json().catch(()=>({}));
+          throw new Error('开启 Pages 失败：'+(j.message||pg.status)+'（需公开仓库 + public_repo 权限）');
+        }
+      }
+      const pg1=await gh(base+'/pages');
+      if(pg1.ok){ const pj=await pg1.json().catch(()=>({})); if(pj.html_url) siteUrl=pj.html_url; }
+      $('#pubUrl').value=siteUrl;
+      $('#pubResult').classList.add('show');
+      toast('发布成功！');
+    }catch(e){ toast('发布失败：'+friendlyErr(e)); }
+    finally{ btn.disabled=false; btn.textContent=old; }
+  });
+
+  // 在线版(github.io)自动预填用户名/仓库名，换设备只需补令牌
+  if(/\.github\.io$/i.test(location.hostname)){
+    const owner=location.hostname.split('.')[0];
+    const repo=(location.pathname.split('/').filter(Boolean)[0])||'';
+    if(!cfg.owner && owner) cfg.owner=owner;
+    if(!cfg.repo && repo) cfg.repo=repo;
+  }
+  $('#cdnSelect').value=cfg.cdn||'cdn.jsdelivr.net';
+  updateStatus();
+  loadGallery();
+})();
+</script>
+
+
+</body></html>
